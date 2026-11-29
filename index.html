@@ -344,7 +344,8 @@ const P=[
  {n:'parallel-vocab-distribution',d:'Counting word frequencies, sequential vs parallel.',l:'Python',art:'race',alt:'One slow runner versus four fast ones, next to a word-frequency histogram.'},
  {n:'poetry-transformer-decoder',d:'A small GPT that writes Victorian poetry.',l:'Jupyter',art:'poet',alt:'A quill writing on a page next to a top hat.'},
  {n:'phoneme-asr-noise-robustness',d:'How well phoneme recognition holds up under noise.',l:'Python',art:'umbrella',alt:'An ear sheltering under an umbrella from falling noise.'},
- {n:'safety-knowledge-distillation',d:'Can a small LLM learn to refuse harmful requests, without refusing harmless ones, by distilling from a bigger model?',l:'Jupyter',art:'shield',alt:'A big robot passing a shield to a small robot.'},
+ {n:'safety-knowledge-distillation',d:'Teaching a small LLM to refuse harmful requests by distilling from a bigger one.',l:'Jupyter',art:'shield',alt:'A big robot passing a shield to a small robot.'},
+ {n:'lossy-context-surprisal',d:'Does one forgetting rate λ fit both naturalistic and controlled reading data?',l:'Jupyter',art:'surprisal',alt:'A sentence being read word by word, with earlier words fading from memory.'},
  {n:'agregation-agent',d:'An LLM agent tackling the historical phonetics question of the French Agrégation exam.',l:'Python',art:'phonetics',alt:'An old word changing step by step into a modern one, with a progress bar still filling.'}
 ];
 const NAMES={'deepfake_detection':'Audio deepfake detection','rag-pipeline':'RAG pipeline','wiktionary-hypersense-llm':'Word sense classification','mBERT-language-neurons':'mBERT language neurons','vowel-statistical-analysis':'Vowel statistical analysis',
@@ -352,16 +353,19 @@ const NAMES={'deepfake_detection':'Audio deepfake detection','rag-pipeline':'RAG
  'dyck-language-transformer':'Dyck language transformer','acoustic-vs-neural-representations':'Acoustic vs neural representations',
  'numerical-stability':'Numerical stability','parallel-vocab-distribution':'Parallel vocab distribution',
  'poetry-transformer-decoder':'Poetry transformer decoder','phoneme-asr-noise-robustness':'Phoneme ASR noise robustness',
- 'safety-knowledge-distillation':'Safety knowledge distillation','agregation-agent':'Agrégation phonetics agent'};
-const ORDER=['lowresource-xlsr-finetune','elan-pangloss','safety-knowledge-distillation','deepfake_detection','rag-pipeline','wiktionary-hypersense-llm','agregation-agent','mBERT-language-neurons','phoneme-asr-noise-robustness','acoustic-vs-neural-representations',
- 'mBERT-fine-tuning','poetry-transformer-decoder','numerical-stability','dyck-language-transformer','vowel-statistical-analysis','parallel-vocab-distribution'];
+ 'safety-knowledge-distillation':'Safety knowledge distillation','agregation-agent':'Agrégation phonetics agent',
+ 'lossy-context-surprisal':'Lossy-context surprisal'};
+const ORDER=['lowresource-xlsr-finetune','safety-knowledge-distillation','rag-pipeline','deepfake_detection','agregation-agent','lossy-context-surprisal','elan-pangloss',
+ 'wiktionary-hypersense-llm','mBERT-language-neurons','acoustic-vs-neural-representations','phoneme-asr-noise-robustness','mBERT-fine-tuning','numerical-stability',
+ 'poetry-transformer-decoder','dyck-language-transformer','vowel-statistical-analysis','parallel-vocab-distribution'];
 P.sort((a,b)=>ORDER.indexOf(a.n)-ORDER.indexOf(b.n));
 const CATS=[['intern','Internship'],['team','Team'],['speech','Speech'],['text','Text'],['multi','Multilingual'],['stats','Statistics']];
 const TAGS={'lowresource-xlsr-finetune':['intern','speech'],'elan-pangloss':['intern','speech'],'deepfake_detection':['team','speech'],
  'rag-pipeline':['team','text'],'wiktionary-hypersense-llm':['team','text'],'mBERT-language-neurons':['text','multi'],'phoneme-asr-noise-robustness':['speech','multi'],
  'acoustic-vs-neural-representations':['speech','stats'],'mBERT-fine-tuning':['text','multi'],'poetry-transformer-decoder':['text'],
  'numerical-stability':['speech','stats'],'dyck-language-transformer':['text'],'vowel-statistical-analysis':['multi','stats'],'parallel-vocab-distribution':['text','stats'],
- 'safety-knowledge-distillation':['team','text'],'agregation-agent':['text']};
+ 'safety-knowledge-distillation':['team','text'],'agregation-agent':['team','text'],
+ 'lossy-context-surprisal':['team','text','stats']};
 const CATN=Object.fromEntries(CATS);
 const grid=document.getElementById('grid');
 P.forEach(p=>{
@@ -412,7 +416,7 @@ const rnd=s=>{const x=Math.sin(s*127.1+311.7)*43758.5453;return x-Math.floor(x)}
 const GLYPH={'(':['.xx','x..','x..','x..','x..','x..','.xx'],')':['xx.','..x','..x','..x','..x','..x','xx.'],
  '[':['xxx','x..','x..','x..','x..','x..','xxx'],']':['xxx','..x','..x','..x','..x','..x','xxx'],
  '{':['.xx','.x.','.x.','x..','.x.','.x.','.xx'],'}':['xx.','.x.','.x.','..x','.x.','.x.','xx.'],
- 'V':['x.x','x.x','x.x','x.x','.x.'],'S':['xxx','x..','xxx','..x','xxx']};
+ 'V':['x.x','x.x','x.x','x.x','.x.'],'L':['x..','.x.','.x.','.xx','x.x','x.x'],'S':['xxx','x..','xxx','..x','xxx']};
 function glyph(g,ch,x,y,s,c){GLYPH[ch].forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]==='x')g.r(x+i*s,y+j*s,s,s,c)})}
 
 const ART={
@@ -525,6 +529,16 @@ const ART={
   g.r(38,19,2,2,'K');g.r(41,19,2,2,'K');g.r(39,22,3,1,'K');
   const x=Math.min(30,19+k%16);
   g.spr(x,8,['qqqqq','qwwwq','qwwwq','.qwq.','..q..']);
+ },
+ surprisal(g,t,k){
+  g.r(0,0,48,32,'K');
+  glyph(g,'L',40,3,1,'q');
+  const W=[[4,6],[12,4],[18,7],[27,5],[34,6]],cur=(Math.floor(k/3)+4)%5,fade=['d','w','g','k'];
+  W.forEach(([x,w],i)=>{
+    if(i>cur){g.r(x,24,w,1,'k');return}
+    const d=cur-i;g.r(x,21,w,3,fade[Math.min(d,3)]);
+    const h=Math.round(rnd(i*13+5)*9)+2;g.r(x+(w>>1)-1,19-h,2,h,d===0?'c':'P');
+  });
  },
  phonetics(g,t,k){
   g.r(0,0,48,32,'K');
